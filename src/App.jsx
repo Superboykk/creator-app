@@ -18,7 +18,7 @@ import InvoiceTab from './components/InvoiceTab';
 import BrandsTab from './components/BrandsTab';
 import SettingsTab from './components/SettingsTab';
 
-const STORAGE_KEY = 'creator_app_state_v1_1';
+const STORAGE_KEY = 'creator_app_state_v1_2';
 const SYNC_CONFIG_KEY = 'creator_app_sync_config_v1';
 
 const TABS = [

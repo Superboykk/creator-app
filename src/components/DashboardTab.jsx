@@ -43,12 +43,28 @@ export default function DashboardTab({
     let paidNetTotal = 0;
     let pendingNet = 0;
     let receivedNet = 0;
+    let tbcTotal = 0;
+    let tbcCount = 0;
     let overdueCount = 0;
     let urgentDeadlineCount = 0;
     let waiting50TawiCount = 0;
 
     filteredPaid.forEach((job) => {
       const { net } = calcWht(job.grossAmount, job.hasWht3);
+      const isNonConfirmed =
+        job.status === 'TBC' ||
+        job.status === 'Barther' ||
+        job.status === 'ไม่รับงาน';
+
+      if (job.status === 'TBC') {
+        tbcTotal += net;
+        tbcCount += 1;
+      }
+
+      if (isNonConfirmed && !job.isPaid) {
+        return;
+      }
+
       paidNetTotal += net;
       if (job.isPaid) {
         receivedNet += net;
@@ -58,7 +74,7 @@ export default function DashboardTab({
         if (payDays !== null && payDays < 0) overdueCount += 1;
       }
 
-      if (job.status !== 'ลงคลิปแล้ว') {
+      if (job.status !== 'ลงคลิปแล้ว' && job.status !== 'CONFIRM') {
         const dPost = daysUntil(job.postDate);
         const dDraft = daysUntil(job.draftDate);
         if (
@@ -81,6 +97,8 @@ export default function DashboardTab({
       paidNetTotal,
       pendingNet,
       receivedNet,
+      tbcTotal,
+      tbcCount,
       affTotal,
       overdueCount,
       urgentDeadlineCount,
@@ -252,13 +270,15 @@ export default function DashboardTab({
 
         <div className="kpi-card accent-mint">
           <div className="kpi-label">
-            <span>ค่าคอมฯ Affiliate</span>
+            <span>รอคอนเฟิร์ม (TBC) / Affiliate</span>
             <Sparkles size={16} color="var(--mint-dark)" />
           </div>
           <div className="kpi-value" style={{ color: 'var(--mint-dark)' }}>
-            {formatTHB(stats.affTotal)}
+            {stats.affTotal > 0 ? formatTHB(stats.affTotal) : formatTHB(stats.tbcTotal)}
           </div>
-          <div className="kpi-sub">Shopee • TikTok • Lazada</div>
+          <div className="kpi-sub">
+            TBC {stats.tbcCount} ดีล ({formatTHB(stats.tbcTotal)})
+          </div>
         </div>
       </div>
 

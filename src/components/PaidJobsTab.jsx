@@ -116,8 +116,11 @@ export default function PaidJobsTab({
   }
 
   function renderCountdown(job) {
-    if (job.status === 'ลงคลิปแล้ว') {
-      return <span className="badge badge-mint">ลงคลิปแล้ว</span>;
+    if (job.status === 'ลงคลิปแล้ว' || job.status === 'CONFIRM') {
+      return <span className="badge badge-mint">{job.status === 'CONFIRM' ? 'คอนเฟิร์มแล้ว' : 'ลงคลิปแล้ว'}</span>;
+    }
+    if (job.status === 'ไม่รับงาน' || job.status === 'Barther') {
+      return <span className="badge badge-neutral">{job.status}</span>;
     }
     const d = daysUntil(job.postDate);
     if (d === null) return '-';
