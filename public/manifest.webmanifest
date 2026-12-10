@@ -1,0 +1,16 @@
+{
+  "name": "Creator App — ระบบจัดการงานรีวิว & การเงิน",
+  "short_name": "Creator App",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F3",
+  "theme_color": "#E65747",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
