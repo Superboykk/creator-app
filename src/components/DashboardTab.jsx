@@ -110,7 +110,11 @@ export default function DashboardTab({
   const actionRows = useMemo(() => {
     const items = [];
     paidJobs.forEach((job) => {
-      if (job.status !== 'ลงคลิปแล้ว') {
+      const isNotHired =
+        job.status === 'TBC' || job.status === 'Barther' || job.status === 'ไม่รับงาน';
+      if (isNotHired) return;
+
+      if (job.status !== 'ลงคลิปแล้ว' && job.status !== 'CONFIRM') {
         const dDraft = daysUntil(job.draftDate);
         const dPost = daysUntil(job.postDate);
         if (dDraft !== null && dDraft <= 1) {
@@ -175,10 +179,13 @@ export default function DashboardTab({
     return items.sort((a, b) => a.days - b.days).slice(0, 20);
   }, [paidJobs, affiliateJobs]);
 
-  // Monthly chart data (last 6 months present)
+  // Monthly chart data (last 6 months present, confirmed/paid jobs only)
   const monthlyChart = useMemo(() => {
     const map = {};
     paidJobs.forEach((j) => {
+      const isNotHired =
+        j.status === 'TBC' || j.status === 'Barther' || j.status === 'ไม่รับงาน';
+      if (isNotHired && !j.isPaid) return;
       const m = (j.postDate || '').slice(0, 7);
       if (!m) return;
       if (!map[m]) map[m] = { month: m, paid: 0, aff: 0 };
@@ -194,10 +201,13 @@ export default function DashboardTab({
     return { list: list.slice(-6), maxVal };
   }, [paidJobs, affiliateEarnings]);
 
-  // Platform breakdown
+  // Platform breakdown (confirmed/paid jobs only)
   const platformStats = useMemo(() => {
     const map = {};
     filteredPaid.forEach((j) => {
+      const isNotHired =
+        j.status === 'TBC' || j.status === 'Barther' || j.status === 'ไม่รับงาน';
+      if (isNotHired && !j.isPaid) return;
       const net = calcWht(j.grossAmount, j.hasWht3).net;
       map[j.platform] = (map[j.platform] || 0) + net;
     });

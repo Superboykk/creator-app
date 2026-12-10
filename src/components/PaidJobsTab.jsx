@@ -54,11 +54,14 @@ export default function PaidJobsTab({
       if (statusFilter !== 'all' && j.status !== statusFilter) return false;
       if (platformFilter !== 'all' && j.platform !== platformFilter) return false;
 
+      const isNotHired =
+        j.status === 'TBC' || j.status === 'Barther' || j.status === 'ไม่รับงาน';
       if (alertFilter === 'overdue') {
+        if (isNotHired) return false;
         const d = daysUntil(j.payDueDate);
         if (j.isPaid || d === null || d >= 0) return false;
       } else if (alertFilter === 'urgent') {
-        if (j.status === 'ลงคลิปแล้ว') return false;
+        if (isNotHired || j.status === 'ลงคลิปแล้ว' || j.status === 'CONFIRM') return false;
         const dPost = daysUntil(j.postDate);
         const dDraft = daysUntil(j.draftDate);
         if (!((dPost !== null && dPost <= 3) || (dDraft !== null && dDraft <= 2)))
@@ -73,6 +76,9 @@ export default function PaidJobsTab({
   const summary = useMemo(() => {
     return filtered.reduce(
       (acc, j) => {
+        const isNotHired =
+          j.status === 'TBC' || j.status === 'Barther' || j.status === 'ไม่รับงาน';
+        if (isNotHired && !j.isPaid) return acc;
         const { gross, wht, net } = calcWht(j.grossAmount, j.hasWht3);
         acc.gross += gross;
         acc.wht += wht;
@@ -118,6 +124,9 @@ export default function PaidJobsTab({
   function renderCountdown(job) {
     if (job.status === 'ลงคลิปแล้ว' || job.status === 'CONFIRM') {
       return <span className="badge badge-mint">{job.status === 'CONFIRM' ? 'คอนเฟิร์มแล้ว' : 'ลงคลิปแล้ว'}</span>;
+    }
+    if (job.status === 'TBC') {
+      return <span className="badge badge-butter">รอติดต่อกลับ</span>;
     }
     if (job.status === 'ไม่รับงาน' || job.status === 'Barther') {
       return <span className="badge badge-neutral">{job.status}</span>;
@@ -316,16 +325,24 @@ export default function PaidJobsTab({
                         />
                       </td>
                       <td>
-                        <label className="checkbox-inline">
-                          <input
-                            type="checkbox"
-                            checked={job.isPaid}
-                            onChange={() => onToggleField(job.id, 'isPaid')}
-                          />
-                          <span style={{ fontSize: 12 }}>
-                            {job.isPaid ? 'รับแล้ว' : formatThaiDate(job.payDueDate)}
+                        {job.status === 'TBC' ? (
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            ยังไม่จ้าง (รอติดต่อกลับ)
                           </span>
-                        </label>
+                        ) : job.status === 'Barther' || job.status === 'ไม่รับงาน' ? (
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>-</span>
+                        ) : (
+                          <label className="checkbox-inline">
+                            <input
+                              type="checkbox"
+                              checked={job.isPaid}
+                              onChange={() => onToggleField(job.id, 'isPaid')}
+                            />
+                            <span style={{ fontSize: 12 }}>
+                              {job.isPaid ? 'รับแล้ว' : formatThaiDate(job.payDueDate)}
+                            </span>
+                          </label>
+                        )}
                       </td>
                       <td>
                         <input
