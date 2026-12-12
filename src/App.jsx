@@ -29,12 +29,12 @@ const UNLOCK_SESSION_KEY = 'creator_app_unlocked_v1';
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'paid', label: 'PaidJob', icon: Briefcase },
-  { id: 'affJobs', label: 'AffiliateJobs', icon: Package },
-  { id: 'affiliate', label: 'Affiliate', icon: Coins },
   { id: 'invoice', label: 'เอกสาร / บิล', icon: FileText },
   { id: 'ratecard', label: 'เรตการ์ด', icon: BadgeDollarSign },
   { id: 'brands', label: 'Brands CRM', icon: Building2 },
   { id: 'settings', label: 'ตั้งค่า & ธีม', icon: Settings },
+  { id: 'affJobs', label: 'AffiliateJobs', icon: Package },
+  { id: 'affiliate', label: 'Affiliate', icon: Coins },
 ];
 
 export default function App() {
