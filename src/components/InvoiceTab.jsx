@@ -44,6 +44,7 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
     taxId: brands[0]?.taxId || '',
   });
   const [hasWht3, setHasWht3] = useState(true);
+  const [showSignature, setShowSignature] = useState(true);
   const [items, setItems] = useState([
     {
       id: 'line-1',
@@ -349,14 +350,24 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               )}
             </div>
           ))}
-          <label className="checkbox-inline" style={{ marginTop: 6 }}>
-            <input
-              type="checkbox"
-              checked={hasWht3}
-              onChange={(e) => setHasWht3(e.target.checked)}
-            />
-            หักภาษี ณ ที่จ่าย 3%
-          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 6 }}>
+            <label className="checkbox-inline">
+              <input
+                type="checkbox"
+                checked={hasWht3}
+                onChange={(e) => setHasWht3(e.target.checked)}
+              />
+              หักภาษี ณ ที่จ่าย 3%
+            </label>
+            <label className="checkbox-inline">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+              />
+              ใส่ลายเซ็นในเอกสาร
+            </label>
+          </div>
         </div>
       </div>
 
@@ -558,13 +569,36 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
             color: 'var(--text-muted)',
           }}
         >
-          <div style={{ textAlign: 'center', minWidth: 180 }}>
-            <div style={{ marginBottom: 28 }}>ลงชื่อ ....................................................</div>
+          <div style={{ textAlign: 'center', minWidth: 210, position: 'relative' }}>
+            <div
+              style={{
+                height: 54,
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                marginBottom: -10,
+              }}
+            >
+              {showSignature && (
+                <img
+                  src="./sign.png"
+                  alt="ลายเซ็น"
+                  style={{
+                    maxHeight: 54,
+                    maxWidth: 165,
+                    objectFit: 'contain',
+                    mixBlendMode: 'multiply',
+                  }}
+                />
+              )}
+            </div>
+            <div style={{ marginBottom: 4 }}>ลงชื่อ ....................................................</div>
             <div>({creatorProfile.fullName})</div>
             <div>{docType === 'quotation' ? 'ผู้เสนอราคา' : docType === 'receipt' ? 'ผู้รับเงิน' : 'ผู้วางบิล'}</div>
           </div>
-          <div style={{ textAlign: 'center', minWidth: 180 }}>
-            <div style={{ marginBottom: 28 }}>ลงชื่อ ....................................................</div>
+          <div style={{ textAlign: 'center', minWidth: 210 }}>
+            <div style={{ height: 54, marginBottom: -10 }} />
+            <div style={{ marginBottom: 4 }}>ลงชื่อ ....................................................</div>
             <div>({client.companyName || 'ผู้ว่าจ้าง / ลูกค้า'})</div>
             <div>{docType === 'quotation' ? 'ผู้อนุมัติ' : 'ผู้รับเอกสาร'}</div>
           </div>

@@ -7,9 +7,11 @@ import {
   FileText,
   Building2,
   Settings,
+  Lock,
 } from 'lucide-react';
 import { INITIAL_STATE } from './data/initialData';
 import { pullFromGoogleSheet, pushToGoogleSheet } from './utils/sheetsSync';
+import PinLock from './components/PinLock';
 import DashboardTab from './components/DashboardTab';
 import PaidJobsTab from './components/PaidJobsTab';
 import AffiliateJobsTab from './components/AffiliateJobsTab';
@@ -20,6 +22,7 @@ import SettingsTab from './components/SettingsTab';
 
 const STORAGE_KEY = 'creator_app_state_v1_2';
 const SYNC_CONFIG_KEY = 'creator_app_sync_config_v1';
+const UNLOCK_SESSION_KEY = 'creator_app_unlocked_v1';
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -42,6 +45,13 @@ export default function App() {
     return INITIAL_STATE;
   });
 
+  const [unlocked, setUnlocked] = useState(() => {
+    try {
+      return sessionStorage.getItem(UNLOCK_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [paidFilter, setPaidFilter] = useState('all');
   const [syncConfig, setSyncConfig] = useState(() => {
@@ -186,6 +196,21 @@ export default function App() {
     }
   }
 
+  if (!unlocked) {
+    return (
+      <PinLock
+        onUnlock={() => {
+          try {
+            sessionStorage.setItem(UNLOCK_SESSION_KEY, '1');
+          } catch {
+            // ignore
+          }
+          setUnlocked(true);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar no-print">
@@ -213,6 +238,22 @@ export default function App() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              className="nav-tab"
+              title="ล็อกหน้าจอ"
+              onClick={() => {
+                try {
+                  sessionStorage.removeItem(UNLOCK_SESSION_KEY);
+                } catch {
+                  // ignore
+                }
+                setUnlocked(false);
+              }}
+            >
+              <Lock size={15} />
+              ล็อก
+            </button>
           </nav>
         </div>
       </header>
