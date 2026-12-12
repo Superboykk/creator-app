@@ -49,7 +49,7 @@ export default function PinLock({ onUnlock }) {
           <Lock size={24} />
         </div>
         <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>
-          Creator App (taoteemee)
+          Taoteemee App
         </h1>
         <p style={{ margin: '0 0 20px', fontSize: 13.5, color: 'var(--text-muted)' }}>
           กรุณากรอกรหัสผ่านเพื่อเข้าใช้งานระบบส่วนตัว

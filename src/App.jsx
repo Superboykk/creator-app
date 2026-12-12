@@ -222,9 +222,9 @@ export default function App() {
       <header className="topbar no-print">
         <div className="topbar-inner">
           <div className="brand">
-            <div className="brand-logo">C</div>
+            <div className="brand-logo">T</div>
             <div>
-              <div className="brand-title">Creator App v1.1</div>
+              <div className="brand-title">Taoteemee App</div>
               <div className="brand-sub">ระบบจัดการงานรีวิว &amp; การเงินครีเอเตอร์</div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 {
-  "name": "Creator App — ระบบจัดการงานรีวิว & การเงิน",
-  "short_name": "Creator App",
+  "name": "Taoteemee App — ระบบจัดการงานรีวิว & การเงิน",
+  "short_name": "Taoteemee App",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#FAF8F3",
