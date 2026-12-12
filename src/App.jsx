@@ -8,6 +8,7 @@ import {
   Building2,
   Settings,
   Lock,
+  BadgeDollarSign,
 } from 'lucide-react';
 import { INITIAL_STATE } from './data/initialData';
 import { pullFromGoogleSheet, pushToGoogleSheet } from './utils/sheetsSync';
@@ -17,6 +18,7 @@ import PaidJobsTab from './components/PaidJobsTab';
 import AffiliateJobsTab from './components/AffiliateJobsTab';
 import AffiliateEarningsTab from './components/AffiliateEarningsTab';
 import InvoiceTab from './components/InvoiceTab';
+import RateCardTab from './components/RateCardTab';
 import BrandsTab from './components/BrandsTab';
 import SettingsTab from './components/SettingsTab';
 
@@ -30,6 +32,7 @@ const TABS = [
   { id: 'affJobs', label: 'AffiliateJobs', icon: Package },
   { id: 'affiliate', label: 'Affiliate', icon: Coins },
   { id: 'invoice', label: 'เอกสาร / บิล', icon: FileText },
+  { id: 'ratecard', label: 'เรตการ์ด', icon: BadgeDollarSign },
   { id: 'brands', label: 'Brands CRM', icon: Building2 },
   { id: 'settings', label: 'ตั้งค่า & ธีม', icon: Settings },
 ];
@@ -331,6 +334,8 @@ export default function App() {
             paidJobs={state.paidJobs}
           />
         )}
+
+        {activeTab === 'ratecard' && <RateCardTab />}
 
         {activeTab === 'brands' && (
           <BrandsTab
