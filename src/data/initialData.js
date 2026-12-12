@@ -112,6 +112,7 @@ export const INITIAL_STATE = {
     idCardAddress: '17/10 หมู่ที่ 3 ต.บ้านลำ อ.วิหารแดง จ.สระบุรี 18150 062-217-9610',
     selectedAddressType: 'normal',
     taxId: '4190400001987',
+    phone: '062-217-9610',
     bankInfo: 'ธนาคารกสิกรไทย 210-8-85490-4',
     email: 'nopnarin29@gmail.com',
   },

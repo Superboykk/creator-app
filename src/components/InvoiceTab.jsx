@@ -1,67 +1,79 @@
 import React, { useMemo, useState } from 'react';
-import { Printer, Plus, Trash2, FileText, CheckCircle2 } from 'lucide-react';
-import { formatTHB, formatThaiDate, offsetDate } from '../data/initialData';
+import { Printer, Plus, Trash2, FileText } from 'lucide-react';
+import { offsetDate } from '../data/initialData';
+import { formatThaiFullDate, thaiBahtText } from '../utils/thaiBahtText';
 
 const DOC_TYPES = [
   {
     id: 'quotation',
     label: 'ใบเสนอราคา',
+    titleEn: 'Quotation',
     titleTh: 'ใบเสนอราคา',
-    titleEn: 'QUOTATION',
     prefix: 'QT',
+    receiverLabel: 'ผู้รับใบเสนอราคา',
+    senderLabel: 'ผู้เสนอราคา',
     subtitle: 'สำหรับเสนอราคาให้แบรนด์ก่อนเริ่มงาน (เช่น งาน TBC)',
   },
   {
     id: 'invoice',
-    label: 'ใบวางบิล',
-    titleTh: 'ใบวางบิล / ใบแจ้งหนี้',
-    titleEn: 'INVOICE',
-    prefix: 'INV',
+    label: 'ใบแจ้งหนี้ / ใบวางบิล',
+    titleEn: 'Invoice',
+    titleTh: 'ใบแจ้งหนี้',
+    prefix: '01',
+    receiverLabel: 'ผู้รับใบแจ้งหนี้',
+    senderLabel: 'ผู้ส่งเอกสาร',
     subtitle: 'สำหรับเรียกเก็บเงินหลังส่งมอบงาน',
   },
   {
     id: 'receipt',
     label: 'ใบเสร็จรับเงิน',
+    titleEn: 'Receipt',
     titleTh: 'ใบเสร็จรับเงิน',
-    titleEn: 'RECEIPT',
     prefix: 'REC',
+    receiverLabel: 'ผู้จ่ายเงิน',
+    senderLabel: 'ผู้รับเงิน',
     subtitle: 'สำหรับออกหลักฐานยืนยันการรับเงินเรียบร้อยแล้ว',
   },
 ];
 
+function fmtPlain(num) {
+  return Number(num || 0).toLocaleString('th-TH', {
+    minimumFractionDigits: Number(num || 0) % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
-  const ym = new Date().toISOString().slice(2, 7).replace('-', '');
   const [docType, setDocType] = useState('invoice');
-  const [docSeq, setDocSeq] = useState(`${ym}-001`);
+  const [docNo, setDocNo] = useState('01');
   const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
   const [dueOrValidDate, setDueOrValidDate] = useState(offsetDate(15));
-  const [paymentMethod, setPaymentMethod] = useState('โอนเงินเข้าบัญชีธนาคาร / PromptPay');
-  const [note, setNote] = useState('ขอบพระคุณที่ไว้วางใจร่วมงานกับทางช่องครับ');
+  const [note, setNote] = useState('');
   const [selectedBrandId, setSelectedBrandId] = useState(brands[0]?.id || '');
   const [client, setClient] = useState({
     companyName: brands[0]?.companyName || brands[0]?.name || '',
     address: brands[0]?.address || '',
     taxId: brands[0]?.taxId || '',
   });
-  const [hasWht3, setHasWht3] = useState(true);
+  const [hasWht3, setHasWht3] = useState(false);
   const [showSignature, setShowSignature] = useState(true);
   const [addressType, setAddressType] = useState(
     creatorProfile.selectedAddressType || 'normal'
   );
-  const activeCreatorAddress =
-    addressType === 'idCard'
-      ? creatorProfile.idCardAddress || creatorProfile.address
-      : creatorProfile.address || creatorProfile.idCardAddress;
   const [items, setItems] = useState([
     {
       id: 'line-1',
-      description: 'ค่าจ้างผลิตคอนเทนต์รีวิวสินค้า (TikTok)',
-      amount: 4000,
+      description: `ผลิตและเผยแพร่วิดีโอ TikTok Reviews\nช่อง: ${creatorProfile.channelName || 'พี่กัน taoteemee'}\nPlatform : TikTok แบรนด์สินค้า: เอมโอชา`,
+      qty: 1,
+      unitPrice: 4000,
     },
   ]);
 
   const currentDoc = DOC_TYPES.find((d) => d.id === docType) || DOC_TYPES[1];
-  const docNo = `${currentDoc.prefix}-${docSeq}`;
+  const activeCreatorAddress =
+    addressType === 'idCard'
+      ? creatorProfile.idCardAddress || creatorProfile.address
+      : creatorProfile.address || creatorProfile.idCardAddress;
 
   function handleSelectBrand(id) {
     setSelectedBrandId(id);
@@ -94,18 +106,24 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
         taxId: '',
       });
     }
-    setHasWht3(j.hasWht3);
+    setHasWht3(Boolean(j.hasWht3));
+    const postLine = j.postDate ? `\nกำหนดลงคลิป: ${formatThaiFullDate(j.postDate)}` : '';
+    const campLine = j.campaign ? ` (${j.campaign})` : '';
     setItems([
       {
         id: `line-${Date.now()}`,
-        description: `${j.campaign || `ค่าจ้างผลิตคอนเทนต์รีวิว (${j.brand})`} (${j.platform}) [${j.code}]`,
-        amount: Number(j.grossAmount || 0),
+        description: `ผลิตและเผยแพร่วิดีโอ ${j.platform} Reviews${campLine}\nช่อง: ${creatorProfile.channelName || 'พี่กัน taoteemee'}\nPlatform : ${j.platform} แบรนด์สินค้า: ${j.brand}${postLine}`,
+        qty: 1,
+        unitPrice: Number(j.grossAmount || 0),
       },
     ]);
   }
 
   const totals = useMemo(() => {
-    const subtotal = items.reduce((acc, it) => acc + Number(it.amount || 0), 0);
+    const subtotal = items.reduce(
+      (acc, it) => acc + Number(it.qty || 1) * Number(it.unitPrice || 0),
+      0
+    );
     const wht = hasWht3 ? Math.round(subtotal * 0.03 * 100) / 100 : 0;
     return {
       subtotal,
@@ -118,7 +136,7 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
     <div>
       <div className="page-header no-print">
         <div>
-          <h1 className="page-title">ศูนย์เอกสาร — ใบเสนอราคา / ใบวางบิล / ใบเสร็จ</h1>
+          <h1 className="page-title">ศูนย์เอกสาร — ใบเสนอราคา / ใบแจ้งหนี้ / ใบเสร็จ</h1>
           <p className="page-subtitle">
             เลือกประเภทเอกสาร ดึงข้อมูลจาก Brands CRM หรือ PaidJob แล้วกด Export PDF ได้ทันที
           </p>
@@ -152,7 +170,12 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
                 key={dt.id}
                 type="button"
                 className={`btn ${active ? 'btn-primary' : ''}`}
-                onClick={() => setDocType(dt.id)}
+                onClick={() => {
+                  setDocType(dt.id);
+                  if (dt.id === 'quotation' && docNo === '01') setDocNo('QT-01');
+                  else if (dt.id === 'receipt' && (docNo === '01' || docNo === 'QT-01')) setDocNo('REC-01');
+                  else if (dt.id === 'invoice' && (docNo === 'QT-01' || docNo === 'REC-01')) setDocNo('01');
+                }}
               >
                 <FileText size={15} />
                 {dt.label} ({dt.titleEn})
@@ -165,8 +188,8 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
         </span>
       </div>
 
-      {/* Controls (Hidden when printing) */}
-      <div className="card no-print" style={{ marginBottom: 18 }}>
+      {/* Editor Controls (Hidden when printing) */}
+      <div className="card no-print" style={{ marginBottom: 20 }}>
         <div className="form-grid">
           <div className="field">
             <label>ดึงข้อมูลลูกค้าจาก Brands CRM</label>
@@ -195,26 +218,18 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               <option value="">-- เลือกงานเพื่อดึงยอดอัตโนมัติ --</option>
               {paidJobs.map((j) => (
                 <option key={j.id} value={j.id}>
-                  {j.code} • {j.brand} [{j.status}] ({formatTHB(j.grossAmount)})
+                  {j.code} • {j.brand} [{j.status}] ({fmtPlain(j.grossAmount)} บ.)
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>เลขที่เอกสาร ({currentDoc.prefix}-...)</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span
-                className="badge badge-neutral"
-                style={{ padding: '9px 12px', borderRadius: 10, fontSize: 13.5 }}
-              >
-                {currentDoc.prefix}-
-              </span>
-              <input
-                className="input"
-                value={docSeq}
-                onChange={(e) => setDocSeq(e.target.value)}
-              />
-            </div>
+            <label>เลขที่เอกสาร</label>
+            <input
+              className="input"
+              value={docNo}
+              onChange={(e) => setDocNo(e.target.value)}
+            />
           </div>
           <div className="field">
             <label>วันที่ออกเอกสาร</label>
@@ -226,55 +241,6 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
             />
           </div>
 
-          {docType === 'quotation' && (
-            <div className="field">
-              <label>ยืนราคาถึงวันที่ (Valid Until)</label>
-              <input
-                type="date"
-                className="input"
-                value={dueOrValidDate}
-                onChange={(e) => setDueOrValidDate(e.target.value)}
-              />
-            </div>
-          )}
-          {docType === 'invoice' && (
-            <div className="field">
-              <label>กำหนดชำระเงิน (Due Date)</label>
-              <input
-                type="date"
-                className="input"
-                value={dueOrValidDate}
-                onChange={(e) => setDueOrValidDate(e.target.value)}
-              />
-            </div>
-          )}
-          {docType === 'receipt' && (
-            <div className="field">
-              <label>ช่องทางที่รับชำระเงิน</label>
-              <input
-                className="input"
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-              />
-            </div>
-          )}
-
-          <div className="field">
-            <label>ชื่อบริษัทลูกค้า / แบรนด์ / เอเจนซี่</label>
-            <input
-              className="input"
-              value={client.companyName}
-              onChange={(e) => setClient({ ...client, companyName: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label>เลขประจำตัวผู้เสียภาษีลูกค้า</label>
-            <input
-              className="input"
-              value={client.taxId}
-              onChange={(e) => setClient({ ...client, taxId: e.target.value })}
-            />
-          </div>
           <div className="field">
             <label>ที่อยู่ผู้ออกเอกสาร (เลือกได้ 2 ที่อยู่)</label>
             <select
@@ -286,12 +252,44 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               <option value="idCard">ที่อยู่ตามบัตรประชาชน (สระบุรี)</option>
             </select>
           </div>
+
+          {docType === 'quotation' && (
+            <div className="field">
+              <label>ยืนราคาถึงวันที่</label>
+              <input
+                type="date"
+                className="input"
+                value={dueOrValidDate}
+                onChange={(e) => setDueOrValidDate(e.target.value)}
+              />
+            </div>
+          )}
+          {docType !== 'quotation' && (
+            <div className="field">
+              <label>หมายเหตุ (แสดงในกรอบตาราง)</label>
+              <input
+                className="input"
+                placeholder="เช่น ชำระภายใน 30 วัน"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
+          )}
+
           <div className="field">
-            <label>หมายเหตุท้ายเอกสาร</label>
+            <label>ชื่อลูกค้า / บริษัท</label>
             <input
               className="input"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
+              value={client.companyName}
+              onChange={(e) => setClient({ ...client, companyName: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>เลขผู้เสียภาษีลูกค้า</label>
+            <input
+              className="input"
+              value={client.taxId}
+              onChange={(e) => setClient({ ...client, taxId: e.target.value })}
             />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
@@ -313,14 +311,14 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               marginBottom: 8,
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 600 }}>รายการค่าบริการ</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>รายการสินค้า / บริการ</span>
             <button
               type="button"
               className="btn btn-sm"
               onClick={() =>
                 setItems([
                   ...items,
-                  { id: `line-${Date.now()}`, description: '', amount: 0 },
+                  { id: `line-${Date.now()}`, description: '', qty: 1, unitPrice: 0 },
                 ])
               }
             >
@@ -330,11 +328,18 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
           {items.map((it, idx) => (
             <div
               key={it.id}
-              style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
+              style={{
+                display: 'flex',
+                gap: 8,
+                marginBottom: 8,
+                alignItems: 'flex-start',
+              }}
             >
-              <input
-                className="input"
-                placeholder={`รายละเอียดรายการที่ ${idx + 1}`}
+              <textarea
+                rows={3}
+                className="textarea"
+                style={{ flex: 1 }}
+                placeholder={`รายละเอียดรายการที่ ${idx + 1} (ขึ้นบรรทัดใหม่ได้)`}
                 value={it.description}
                 onChange={(e) =>
                   setItems(
@@ -346,13 +351,29 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               />
               <input
                 type="number"
+                min="1"
                 className="input"
-                style={{ width: 150 }}
-                value={it.amount}
+                style={{ width: 80 }}
+                title="จำนวน"
+                value={it.qty}
                 onChange={(e) =>
                   setItems(
                     items.map((x) =>
-                      x.id === it.id ? { ...x, amount: e.target.value } : x
+                      x.id === it.id ? { ...x, qty: e.target.value } : x
+                    )
+                  )
+                }
+              />
+              <input
+                type="number"
+                className="input"
+                style={{ width: 130 }}
+                title="ราคา/หน่วย"
+                value={it.unitPrice}
+                onChange={(e) =>
+                  setItems(
+                    items.map((x) =>
+                      x.id === it.id ? { ...x, unitPrice: e.target.value } : x
                     )
                   )
                 }
@@ -389,236 +410,393 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
         </div>
       </div>
 
-      {/* Printable Document Preview */}
+      {/* Exact Clean Business Document Preview (Matching Reference PDF) */}
       <div
-        className="card invoice-sheet"
+        className="invoice-sheet"
         style={{
           maxWidth: 820,
           margin: '0 auto',
-          padding: '28px 32px',
-          borderTop: `6px solid ${docType === 'receipt' ? 'var(--mint-dark)' : 'var(--primary)'}`,
+          background: '#FFFFFF',
+          color: '#222222',
+          padding: '44px 48px',
+          borderRadius: 12,
+          border: '1px solid #E5E2DC',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
+          fontSize: 13.5,
+          lineHeight: 1.55,
         }}
       >
+        {/* Top Right Title */}
+        <div style={{ textAlign: 'right', marginBottom: 14 }}>
+          <div
+            style={{
+              fontSize: 44,
+              fontWeight: 700,
+              lineHeight: 1.0,
+              letterSpacing: '-0.02em',
+              color: '#2B2B2B',
+              fontFamily: "'Outfit', 'IBM Plex Sans Thai', sans-serif",
+            }}
+          >
+            {currentDoc.titleEn}
+          </div>
+          <div style={{ fontSize: 19, fontWeight: 500, color: '#2B2B2B', marginTop: 4 }}>
+            {currentDoc.titleTh}
+          </div>
+        </div>
+
+        <hr style={{ border: 'none', borderTop: '1px solid #D5D2CC', margin: '0 0 18px' }} />
+
+        {/* Client & Doc Info */}
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            borderBottom: '1px solid var(--border)',
-            paddingBottom: 16,
+            display: 'grid',
+            gridTemplateColumns: '1.5fr 1fr',
+            gap: 24,
             marginBottom: 18,
           }}
         >
-          <div>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                color: docType === 'receipt' ? 'var(--mint-dark)' : 'var(--primary)',
-                fontWeight: 700,
-                fontSize: 20,
-              }}
-            >
-              <FileText size={20} /> {currentDoc.titleTh} / {currentDoc.titleEn}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-              เลขที่: <strong>{docNo}</strong> • วันที่: {formatThaiDate(issueDate)}
-              {docType === 'quotation' && ` • ยืนราคาถึง: ${formatThaiDate(dueOrValidDate)}`}
-              {docType === 'invoice' && ` • กำหนดชำระ: ${formatThaiDate(dueOrValidDate)}`}
-            </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '95px 1fr', rowGap: 4 }}>
+            <span style={{ color: '#555' }}>ชื่อลูกค้า</span>
+            <span style={{ fontWeight: 600 }}>{client.companyName || '-'}</span>
+            <span style={{ color: '#555' }}>ที่อยู่</span>
+            <span>{client.address || '-'}</span>
+            <span style={{ color: '#555', marginTop: 6 }}>เลขผู้เสียภาษี</span>
+            <span style={{ fontWeight: 600, marginTop: 6 }}>{client.taxId || '-'}</span>
           </div>
-          <div style={{ textAlign: 'right', fontSize: 13 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>
-              {creatorProfile.channelName}
-            </div>
-            <div>{creatorProfile.fullName}</div>
-            {docType === 'receipt' && (
-              <div style={{ marginTop: 6 }}>
-                <span className="badge badge-mint">
-                  <CheckCircle2 size={13} /> ชำระเงินเรียบร้อยแล้ว (PAID)
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
 
-        <div className="grid-2" style={{ marginBottom: 20, fontSize: 13.5 }}>
           <div
             style={{
-              padding: 12,
-              borderRadius: 12,
-              background: 'var(--surface-muted)',
+              display: 'grid',
+              gridTemplateColumns: '80px 1fr',
+              rowGap: 4,
+              alignContent: 'start',
             }}
           >
-            <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--primary)' }}>
-              {docType === 'quotation' ? 'ผู้เสนอราคา (ครีเอเตอร์)' : 'ผู้รับจ้าง / ผู้รับเงิน (ครีเอเตอร์)'}
-            </div>
-            <div>{creatorProfile.fullName}</div>
-            <div>{activeCreatorAddress || '-'}</div>
-            <div>เลขประจำตัวผู้เสียภาษี: {creatorProfile.taxId || '-'}</div>
-          </div>
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 12,
-              background: 'var(--surface-muted)',
-            }}
-          >
-            <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--primary)' }}>
-              ลูกค้า / แบรนด์ / เอเจนซี่
-            </div>
-            <div style={{ fontWeight: 600 }}>{client.companyName || '-'}</div>
-            <div>{client.address || '-'}</div>
-            <div>เลขประจำตัวผู้เสียภาษี: {client.taxId || '-'}</div>
-          </div>
-        </div>
-
-        <table style={{ marginBottom: 18 }}>
-          <thead>
-            <tr>
-              <th style={{ width: 50 }}>#</th>
-              <th>รายละเอียดงาน / บริการ</th>
-              <th style={{ textAlign: 'right', width: 150 }}>จำนวนเงิน (บาท)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((it, i) => (
-              <tr key={it.id}>
-                <td>{i + 1}</td>
-                <td>{it.description || '-'}</td>
-                <td style={{ textAlign: 'right', fontWeight: 600 }}>
-                  {formatTHB(it.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 16,
-            alignItems: 'flex-end',
-          }}
-        >
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 380 }}>
-            {docType === 'receipt' ? (
+            <span style={{ color: '#555' }}>เลขที่</span>
+            <span style={{ fontWeight: 600 }}>{docNo}</span>
+            <span style={{ color: '#555' }}>วันที่</span>
+            <span style={{ fontWeight: 600 }}>{formatThaiFullDate(issueDate)}</span>
+            {docType === 'quotation' && (
               <>
-                <strong style={{ color: 'var(--text)' }}>ชำระเงินโดย:</strong>
-                <div>{paymentMethod}</div>
-              </>
-            ) : (
-              <>
-                <strong style={{ color: 'var(--text)' }}>ช่องทางรับชำระเงิน:</strong>
-                <div>{creatorProfile.bankInfo || '-'}</div>
+                <span style={{ color: '#555' }}>ยืนราคาถึง</span>
+                <span>{formatThaiFullDate(dueOrValidDate)}</span>
               </>
             )}
-            {note && (
-              <div style={{ marginTop: 8 }}>
-                <strong style={{ color: 'var(--text)' }}>หมายเหตุ:</strong> {note}
-              </div>
-            )}
+          </div>
+        </div>
+
+        {/* Issuer Info */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1.5fr 1fr',
+            gap: 24,
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '95px 1fr', rowGap: 4 }}>
+            <span style={{ color: '#555' }}>ผู้ออก</span>
+            <span style={{ fontWeight: 600 }}>{creatorProfile.fullName}</span>
+            <span style={{ color: '#555' }}>ที่อยู่</span>
+            <span style={{ fontWeight: 500 }}>{activeCreatorAddress || '-'}</span>
+            <span style={{ color: '#555', marginTop: 4 }}>เลขผู้เสียภาษี</span>
+            <span style={{ fontWeight: 600, marginTop: 4 }}>{creatorProfile.taxId || '-'}</span>
           </div>
 
           <div
             style={{
-              minWidth: 270,
-              padding: 14,
-              borderRadius: 12,
-              background: docType === 'receipt' ? 'var(--mint-soft)' : 'var(--highlight-soft)',
-              border: `1px solid ${docType === 'receipt' ? 'var(--mint)' : 'var(--secondary)'}`,
+              display: 'grid',
+              gridTemplateColumns: '80px 1fr',
+              rowGap: 4,
+              alignContent: 'start',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5 }}>
-              <span>รวมเป็นเงิน</span>
-              <span>{formatTHB(totals.subtotal)}</span>
-            </div>
-            {hasWht3 && (
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 13.5,
-                  color: 'var(--primary)',
-                  marginTop: 4,
-                }}
-              >
-                <span>หัก ณ ที่จ่าย 3%</span>
-                <span>-{formatTHB(totals.wht)}</span>
-              </div>
-            )}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: 16,
-                fontWeight: 700,
-                borderTop: '1px solid var(--border)',
-                paddingTop: 8,
-                marginTop: 8,
-              }}
-            >
-              <span>
-                {docType === 'receipt'
-                  ? 'ยอดรับชำระสุทธิ'
-                  : docType === 'quotation'
-                  ? 'ยอดเสนอราคาสุทธิ'
-                  : 'ยอดโอนสุทธิ (Net Payable)'}
-              </span>
-              <span style={{ color: docType === 'receipt' ? 'var(--mint-dark)' : 'var(--primary)' }}>
-                {formatTHB(totals.netPayable)}
-              </span>
-            </div>
+            <span style={{ color: '#555' }}>เบอร์โทร</span>
+            <span style={{ fontWeight: 600 }}>{creatorProfile.phone || '062-217-9610'}</span>
+            <span style={{ color: '#555' }}>อีเมล์</span>
+            <span>{creatorProfile.email || '-'}</span>
           </div>
         </div>
 
-        {/* Signature Footer */}
+        {/* Rounded Table Box */}
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 32,
-            paddingTop: 18,
-            borderTop: '1px dashed var(--border)',
-            fontSize: 12.5,
-            color: 'var(--text-muted)',
+            border: '1px solid #C8C4BC',
+            borderRadius: 14,
+            overflow: 'hidden',
+            marginBottom: 22,
           }}
         >
-          <div style={{ textAlign: 'center', minWidth: 210, position: 'relative' }}>
-            <div
-              style={{
-                height: 54,
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                marginBottom: -10,
-              }}
-            >
-              {showSignature && (
-                <img
-                  src="./sign.png"
-                  alt="ลายเซ็น"
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid #C8C4BC' }}>
+                <th
                   style={{
-                    maxHeight: 54,
-                    maxWidth: 165,
-                    objectFit: 'contain',
-                    mixBlendMode: 'multiply',
+                    background: 'transparent',
+                    textAlign: 'center',
+                    width: 65,
+                    padding: '10px 8px',
+                    fontWeight: 500,
+                    color: '#333',
                   }}
-                />
+                >
+                  ลำดับ
+                </th>
+                <th
+                  style={{
+                    background: 'transparent',
+                    textAlign: 'center',
+                    padding: '10px 12px',
+                    fontWeight: 500,
+                    color: '#333',
+                  }}
+                >
+                  รายการสินค้า
+                </th>
+                <th
+                  style={{
+                    background: 'transparent',
+                    textAlign: 'center',
+                    width: 80,
+                    padding: '10px 8px',
+                    fontWeight: 500,
+                    color: '#333',
+                  }}
+                >
+                  จำนวน
+                </th>
+                <th
+                  style={{
+                    background: 'transparent',
+                    textAlign: 'right',
+                    width: 110,
+                    padding: '10px 12px',
+                    fontWeight: 500,
+                    color: '#333',
+                  }}
+                >
+                  ราคา/หน่วย
+                </th>
+                <th
+                  style={{
+                    background: 'transparent',
+                    textAlign: 'right',
+                    width: 115,
+                    padding: '10px 16px',
+                    fontWeight: 500,
+                    color: '#333',
+                  }}
+                >
+                  ราคารวม
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it, idx) => {
+                const lineTotal = Number(it.qty || 1) * Number(it.unitPrice || 0);
+                return (
+                  <tr key={it.id}>
+                    <td
+                      style={{
+                        textAlign: 'center',
+                        verticalAlign: 'top',
+                        padding: '18px 8px',
+                        borderBottom: 'none',
+                      }}
+                    >
+                      {idx + 1}
+                    </td>
+                    <td
+                      style={{
+                        verticalAlign: 'top',
+                        padding: '18px 12px',
+                        whiteSpace: 'pre-line',
+                        fontWeight: 500,
+                        borderBottom: 'none',
+                      }}
+                    >
+                      {it.description || '-'}
+                    </td>
+                    <td
+                      style={{
+                        textAlign: 'center',
+                        verticalAlign: 'top',
+                        padding: '18px 8px',
+                        borderBottom: 'none',
+                      }}
+                    >
+                      {it.qty || 1}
+                    </td>
+                    <td
+                      style={{
+                        textAlign: 'right',
+                        verticalAlign: 'top',
+                        padding: '18px 12px',
+                        borderBottom: 'none',
+                      }}
+                    >
+                      {fmtPlain(it.unitPrice)}
+                    </td>
+                    <td
+                      style={{
+                        textAlign: 'right',
+                        verticalAlign: 'top',
+                        padding: '18px 16px',
+                        borderBottom: 'none',
+                      }}
+                    >
+                      {fmtPlain(lineTotal)}
+                    </td>
+                  </tr>
+                );
+              })}
+              {/* Spacer so table feels airy like the reference */}
+              <tr>
+                <td colSpan={5} style={{ height: items.length === 1 ? 75 : 24, borderBottom: 'none' }} />
+              </tr>
+            </tbody>
+          </table>
+
+          {/* Note & Subtotal */}
+          <div
+            style={{
+              borderTop: '1px solid #C8C4BC',
+              padding: '14px 16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: 16,
+            }}
+          >
+            <div>
+              <span style={{ fontWeight: 600 }}>หมายเหตุ</span>
+              {note && <div style={{ color: '#444', marginTop: 4 }}>{note}</div>}
+            </div>
+            <div style={{ minWidth: 220 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#444' }}>ราคารวม</span>
+                <span style={{ fontWeight: 600 }}>{fmtPlain(totals.subtotal)}</span>
+              </div>
+              {hasWht3 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    marginTop: 4,
+                    color: '#555',
+                  }}
+                >
+                  <span>หัก ณ ที่จ่าย 3%</span>
+                  <span>-{fmtPlain(totals.wht)}</span>
+                </div>
               )}
             </div>
-            <div style={{ marginBottom: 4 }}>ลงชื่อ ....................................................</div>
-            <div>({creatorProfile.fullName})</div>
-            <div>{docType === 'quotation' ? 'ผู้เสนอราคา' : docType === 'receipt' ? 'ผู้รับเงิน' : 'ผู้วางบิล'}</div>
           </div>
-          <div style={{ textAlign: 'center', minWidth: 210 }}>
-            <div style={{ height: 54, marginBottom: -10 }} />
-            <div style={{ marginBottom: 4 }}>ลงชื่อ ....................................................</div>
-            <div>({client.companyName || 'ผู้ว่าจ้าง / ลูกค้า'})</div>
-            <div>{docType === 'quotation' ? 'ผู้อนุมัติ' : 'ผู้รับเอกสาร'}</div>
+
+          {/* Grand Total + Thai Baht Text */}
+          <div
+            style={{
+              borderTop: '1px solid #C8C4BC',
+              padding: '14px 16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div style={{ fontWeight: 700, fontSize: 15 }}>จำนวนเงินรวมทั้งสิ้น</div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>
+                {fmtPlain(totals.netPayable)}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#333' }}>
+                {thaiBahtText(totals.netPayable)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Payment Info + Signatures */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1.1fr 1fr',
+            gap: 24,
+            alignItems: 'start',
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 10 }}>
+              ช่องทางการชำระเงิน
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr', rowGap: 4 }}>
+              <span style={{ color: '#555' }}>ชื่อบัญชี</span>
+              <span style={{ fontWeight: 600 }}>{creatorProfile.fullName}</span>
+              <span style={{ color: '#555' }}>เลขที่บัญชี</span>
+              <span style={{ fontWeight: 600 }}>{creatorProfile.bankInfo || '-'}</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+            {/* Sender Signature */}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+                <div style={{ flex: 1, textAlign: 'center' }}>
+                  <div
+                    style={{
+                      height: 44,
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      justifyContent: 'center',
+                      marginBottom: -8,
+                    }}
+                  >
+                    {showSignature && (
+                      <img
+                        src="./sign.png"
+                        alt="ลายเซ็น"
+                        style={{
+                          maxHeight: 46,
+                          maxWidth: 160,
+                          objectFit: 'contain',
+                          mixBlendMode: 'multiply',
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div style={{ borderBottom: '1px dotted #999', height: 6 }} />
+                </div>
+                <span style={{ minWidth: 95, fontWeight: 500 }}>{currentDoc.senderLabel}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14 }}>
+                <span style={{ color: '#555' }}>วันที่</span>
+                <div
+                  style={{
+                    flex: 1,
+                    borderBottom: '1px dotted #999',
+                    textAlign: 'center',
+                    paddingBottom: 2,
+                    fontWeight: 500,
+                  }}
+                >
+                  {formatThaiFullDate(issueDate)}
+                </div>
+                <span style={{ minWidth: 95 }} />
+              </div>
+            </div>
+
+            {/* Receiver Signature */}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+                <div style={{ flex: 1, borderBottom: '1px dotted #999', height: 22 }} />
+                <span style={{ minWidth: 95, fontWeight: 500 }}>{currentDoc.receiverLabel}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14 }}>
+                <span style={{ color: '#555' }}>วันที่</span>
+                <div style={{ flex: 1, borderBottom: '1px dotted #999', height: 18 }} />
+                <span style={{ minWidth: 95 }} />
+              </div>
+            </div>
           </div>
         </div>
       </div>
