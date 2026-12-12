@@ -100,7 +100,7 @@
 
 body {
   margin: 0;
-  font-family: 'IBM Plex Sans Thai', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg);
   background-image:
     radial-gradient(circle at 8% 12%, var(--bg-aura-1), transparent 42%),
@@ -321,7 +321,7 @@ body {
 .kpi-value {
   font-size: 26px;
   font-weight: 700;
-  font-family: 'Outfit', 'IBM Plex Sans Thai', sans-serif;
+  font-family: 'Sarabun', sans-serif;
   letter-spacing: -0.02em;
 }
 

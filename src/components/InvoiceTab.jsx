@@ -435,7 +435,7 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               lineHeight: 1.0,
               letterSpacing: '-0.02em',
               color: '#2B2B2B',
-              fontFamily: "'Outfit', 'IBM Plex Sans Thai', sans-serif",
+              fontFamily: "'Sarabun', sans-serif",
             }}
           >
             {currentDoc.titleEn}
