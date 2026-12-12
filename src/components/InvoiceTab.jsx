@@ -1,15 +1,45 @@
 import React, { useMemo, useState } from 'react';
-import { Printer, Plus, Trash2, FileText } from 'lucide-react';
-import { formatTHB, formatThaiDate } from '../data/initialData';
+import { Printer, Plus, Trash2, FileText, CheckCircle2 } from 'lucide-react';
+import { formatTHB, formatThaiDate, offsetDate } from '../data/initialData';
+
+const DOC_TYPES = [
+  {
+    id: 'quotation',
+    label: 'ใบเสนอราคา',
+    titleTh: 'ใบเสนอราคา',
+    titleEn: 'QUOTATION',
+    prefix: 'QT',
+    subtitle: 'สำหรับเสนอราคาให้แบรนด์ก่อนเริ่มงาน (เช่น งาน TBC)',
+  },
+  {
+    id: 'invoice',
+    label: 'ใบวางบิล',
+    titleTh: 'ใบวางบิล / ใบแจ้งหนี้',
+    titleEn: 'INVOICE',
+    prefix: 'INV',
+    subtitle: 'สำหรับเรียกเก็บเงินหลังส่งมอบงาน',
+  },
+  {
+    id: 'receipt',
+    label: 'ใบเสร็จรับเงิน',
+    titleTh: 'ใบเสร็จรับเงิน',
+    titleEn: 'RECEIPT',
+    prefix: 'REC',
+    subtitle: 'สำหรับออกหลักฐานยืนยันการรับเงินเรียบร้อยแล้ว',
+  },
+];
 
 export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
-  const [invoiceNo, setInvoiceNo] = useState(
-    `INV-${new Date().toISOString().slice(2, 7).replace('-', '')}-001`
-  );
+  const ym = new Date().toISOString().slice(2, 7).replace('-', '');
+  const [docType, setDocType] = useState('invoice');
+  const [docSeq, setDocSeq] = useState(`${ym}-001`);
   const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
+  const [dueOrValidDate, setDueOrValidDate] = useState(offsetDate(15));
+  const [paymentMethod, setPaymentMethod] = useState('โอนเงินเข้าบัญชีธนาคาร / PromptPay');
+  const [note, setNote] = useState('ขอบพระคุณที่ไว้วางใจร่วมงานกับทางช่องครับ');
   const [selectedBrandId, setSelectedBrandId] = useState(brands[0]?.id || '');
   const [client, setClient] = useState({
-    companyName: brands[0]?.companyName || '',
+    companyName: brands[0]?.companyName || brands[0]?.name || '',
     address: brands[0]?.address || '',
     taxId: brands[0]?.taxId || '',
   });
@@ -18,9 +48,12 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
     {
       id: 'line-1',
       description: 'ค่าจ้างผลิตคอนเทนต์รีวิวสินค้า (TikTok)',
-      amount: 18000,
+      amount: 4000,
     },
   ]);
+
+  const currentDoc = DOC_TYPES.find((d) => d.id === docType) || DOC_TYPES[1];
+  const docNo = `${currentDoc.prefix}-${docSeq}`;
 
   function handleSelectBrand(id) {
     setSelectedBrandId(id);
@@ -45,12 +78,19 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
         address: b.address || '',
         taxId: b.taxId || '',
       });
+    } else {
+      setSelectedBrandId('');
+      setClient({
+        companyName: j.brand,
+        address: '',
+        taxId: '',
+      });
     }
     setHasWht3(j.hasWht3);
     setItems([
       {
         id: `line-${Date.now()}`,
-        description: `${j.campaign || j.brand} (${j.platform}) [${j.code}]`,
+        description: `${j.campaign || `ค่าจ้างผลิตคอนเทนต์รีวิว (${j.brand})`} (${j.platform}) [${j.code}]`,
         amount: Number(j.grossAmount || 0),
       },
     ]);
@@ -70,9 +110,9 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
     <div>
       <div className="page-header no-print">
         <div>
-          <h1 className="page-title">Invoice — ฟอร์มใบวางบิลคลีนๆ</h1>
+          <h1 className="page-title">ศูนย์เอกสาร — ใบเสนอราคา / ใบวางบิล / ใบเสร็จ</h1>
           <p className="page-subtitle">
-            กรอกเองอิสระ หรือดึงข้อมูลจาก Brands CRM และ PaidJob แล้วกด Export PDF ได้ทันที
+            เลือกประเภทเอกสาร ดึงข้อมูลจาก Brands CRM หรือ PaidJob แล้วกด Export PDF ได้ทันที
           </p>
         </div>
         <button
@@ -80,8 +120,41 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
           className="btn btn-primary"
           onClick={() => window.print()}
         >
-          <Printer size={16} /> Export PDF / พิมพ์ใบวางบิล
+          <Printer size={16} /> Export PDF / พิมพ์{currentDoc.label}
         </button>
+      </div>
+
+      {/* Document Type Switcher */}
+      <div
+        className="card no-print"
+        style={{
+          marginBottom: 16,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {DOC_TYPES.map((dt) => {
+            const active = docType === dt.id;
+            return (
+              <button
+                key={dt.id}
+                type="button"
+                className={`btn ${active ? 'btn-primary' : ''}`}
+                onClick={() => setDocType(dt.id)}
+              >
+                <FileText size={15} />
+                {dt.label} ({dt.titleEn})
+              </button>
+            );
+          })}
+        </div>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+          {currentDoc.subtitle}
+        </span>
       </div>
 
       {/* Controls (Hidden when printing) */}
@@ -97,13 +170,13 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               <option value="">-- เลือกแบรนด์หรือกรอกเองด้านล่าง --</option>
               {brands.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.name} ({b.companyName})
+                  {b.name} {b.companyName ? `(${b.companyName})` : ''}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>ดึงรายการจาก PaidJob (ตัวเลือกเสริม)</label>
+            <label>ดึงรายการจาก PaidJob (รวมงาน TBC / CONFIRM)</label>
             <select
               className="select"
               defaultValue=""
@@ -114,18 +187,26 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               <option value="">-- เลือกงานเพื่อดึงยอดอัตโนมัติ --</option>
               {paidJobs.map((j) => (
                 <option key={j.id} value={j.id}>
-                  {j.code} • {j.brand} ({formatTHB(j.grossAmount)})
+                  {j.code} • {j.brand} [{j.status}] ({formatTHB(j.grossAmount)})
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>เลขที่ใบวางบิล</label>
-            <input
-              className="input"
-              value={invoiceNo}
-              onChange={(e) => setInvoiceNo(e.target.value)}
-            />
+            <label>เลขที่เอกสาร ({currentDoc.prefix}-...)</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span
+                className="badge badge-neutral"
+                style={{ padding: '9px 12px', borderRadius: 10, fontSize: 13.5 }}
+              >
+                {currentDoc.prefix}-
+              </span>
+              <input
+                className="input"
+                value={docSeq}
+                onChange={(e) => setDocSeq(e.target.value)}
+              />
+            </div>
           </div>
           <div className="field">
             <label>วันที่ออกเอกสาร</label>
@@ -136,6 +217,40 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               onChange={(e) => setIssueDate(e.target.value)}
             />
           </div>
+
+          {docType === 'quotation' && (
+            <div className="field">
+              <label>ยืนราคาถึงวันที่ (Valid Until)</label>
+              <input
+                type="date"
+                className="input"
+                value={dueOrValidDate}
+                onChange={(e) => setDueOrValidDate(e.target.value)}
+              />
+            </div>
+          )}
+          {docType === 'invoice' && (
+            <div className="field">
+              <label>กำหนดชำระเงิน (Due Date)</label>
+              <input
+                type="date"
+                className="input"
+                value={dueOrValidDate}
+                onChange={(e) => setDueOrValidDate(e.target.value)}
+              />
+            </div>
+          )}
+          {docType === 'receipt' && (
+            <div className="field">
+              <label>ช่องทางที่รับชำระเงิน</label>
+              <input
+                className="input"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+              />
+            </div>
+          )}
+
           <div className="field">
             <label>ชื่อบริษัทลูกค้า / แบรนด์ / เอเจนซี่</label>
             <input
@@ -150,6 +265,14 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               className="input"
               value={client.taxId}
               onChange={(e) => setClient({ ...client, taxId: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>หมายเหตุท้ายเอกสาร</label>
+            <input
+              className="input"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
             />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
@@ -237,14 +360,14 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
         </div>
       </div>
 
-      {/* Printable Invoice Preview */}
+      {/* Printable Document Preview */}
       <div
         className="card invoice-sheet"
         style={{
           maxWidth: 820,
           margin: '0 auto',
           padding: '28px 32px',
-          borderTop: '6px solid var(--primary)',
+          borderTop: `6px solid ${docType === 'receipt' ? 'var(--mint-dark)' : 'var(--primary)'}`,
         }}
       >
         <div
@@ -263,15 +386,17 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                color: 'var(--primary)',
+                color: docType === 'receipt' ? 'var(--mint-dark)' : 'var(--primary)',
                 fontWeight: 700,
                 fontSize: 20,
               }}
             >
-              <FileText size={20} /> ใบวางบิล / INVOICE
+              <FileText size={20} /> {currentDoc.titleTh} / {currentDoc.titleEn}
             </div>
             <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-              เลขที่: <strong>{invoiceNo}</strong> • วันที่: {formatThaiDate(issueDate)}
+              เลขที่: <strong>{docNo}</strong> • วันที่: {formatThaiDate(issueDate)}
+              {docType === 'quotation' && ` • ยืนราคาถึง: ${formatThaiDate(dueOrValidDate)}`}
+              {docType === 'invoice' && ` • กำหนดชำระ: ${formatThaiDate(dueOrValidDate)}`}
             </div>
           </div>
           <div style={{ textAlign: 'right', fontSize: 13 }}>
@@ -279,6 +404,13 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               {creatorProfile.channelName}
             </div>
             <div>{creatorProfile.fullName}</div>
+            {docType === 'receipt' && (
+              <div style={{ marginTop: 6 }}>
+                <span className="badge badge-mint">
+                  <CheckCircle2 size={13} /> ชำระเงินเรียบร้อยแล้ว (PAID)
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -291,10 +423,10 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
             }}
           >
             <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--primary)' }}>
-              ผู้รับจ้าง (ครีเอเตอร์)
+              {docType === 'quotation' ? 'ผู้เสนอราคา (ครีเอเตอร์)' : 'ผู้รับจ้าง / ผู้รับเงิน (ครีเอเตอร์)'}
             </div>
             <div>{creatorProfile.fullName}</div>
-            <div>{creatorProfile.address}</div>
+            <div>{creatorProfile.address || '-'}</div>
             <div>เลขประจำตัวผู้เสียภาษี: {creatorProfile.taxId || '-'}</div>
           </div>
           <div
@@ -344,8 +476,22 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
           }}
         >
           <div style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 380 }}>
-            <strong style={{ color: 'var(--text)' }}>ช่องทางรับชำระเงิน:</strong>
-            <div>{creatorProfile.bankInfo}</div>
+            {docType === 'receipt' ? (
+              <>
+                <strong style={{ color: 'var(--text)' }}>ชำระเงินโดย:</strong>
+                <div>{paymentMethod}</div>
+              </>
+            ) : (
+              <>
+                <strong style={{ color: 'var(--text)' }}>ช่องทางรับชำระเงิน:</strong>
+                <div>{creatorProfile.bankInfo || '-'}</div>
+              </>
+            )}
+            {note && (
+              <div style={{ marginTop: 8 }}>
+                <strong style={{ color: 'var(--text)' }}>หมายเหตุ:</strong> {note}
+              </div>
+            )}
           </div>
 
           <div
@@ -353,8 +499,8 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               minWidth: 270,
               padding: 14,
               borderRadius: 12,
-              background: 'var(--highlight-soft)',
-              border: '1px solid var(--secondary)',
+              background: docType === 'receipt' ? 'var(--mint-soft)' : 'var(--highlight-soft)',
+              border: `1px solid ${docType === 'receipt' ? 'var(--mint)' : 'var(--secondary)'}`,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5 }}>
@@ -386,11 +532,41 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
                 marginTop: 8,
               }}
             >
-              <span>ยอดโอนสุทธิ (Net Payable)</span>
-              <span style={{ color: 'var(--primary)' }}>
+              <span>
+                {docType === 'receipt'
+                  ? 'ยอดรับชำระสุทธิ'
+                  : docType === 'quotation'
+                  ? 'ยอดเสนอราคาสุทธิ'
+                  : 'ยอดโอนสุทธิ (Net Payable)'}
+              </span>
+              <span style={{ color: docType === 'receipt' ? 'var(--mint-dark)' : 'var(--primary)' }}>
                 {formatTHB(totals.netPayable)}
               </span>
             </div>
+          </div>
+        </div>
+
+        {/* Signature Footer */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: 32,
+            paddingTop: 18,
+            borderTop: '1px dashed var(--border)',
+            fontSize: 12.5,
+            color: 'var(--text-muted)',
+          }}
+        >
+          <div style={{ textAlign: 'center', minWidth: 180 }}>
+            <div style={{ marginBottom: 28 }}>ลงชื่อ ....................................................</div>
+            <div>({creatorProfile.fullName})</div>
+            <div>{docType === 'quotation' ? 'ผู้เสนอราคา' : docType === 'receipt' ? 'ผู้รับเงิน' : 'ผู้วางบิล'}</div>
+          </div>
+          <div style={{ textAlign: 'center', minWidth: 180 }}>
+            <div style={{ marginBottom: 28 }}>ลงชื่อ ....................................................</div>
+            <div>({client.companyName || 'ผู้ว่าจ้าง / ลูกค้า'})</div>
+            <div>{docType === 'quotation' ? 'ผู้อนุมัติ' : 'ผู้รับเอกสาร'}</div>
           </div>
         </div>
       </div>

@@ -26,7 +26,7 @@ const TABS = [
   { id: 'paid', label: 'PaidJob', icon: Briefcase },
   { id: 'affJobs', label: 'AffiliateJobs', icon: Package },
   { id: 'affiliate', label: 'Affiliate', icon: Coins },
-  { id: 'invoice', label: 'Invoice', icon: FileText },
+  { id: 'invoice', label: 'เอกสาร / บิล', icon: FileText },
   { id: 'brands', label: 'Brands CRM', icon: Building2 },
   { id: 'settings', label: 'ตั้งค่า & ธีม', icon: Settings },
 ];
