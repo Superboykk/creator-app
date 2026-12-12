@@ -20,7 +20,7 @@ import InvoiceTab from './components/InvoiceTab';
 import BrandsTab from './components/BrandsTab';
 import SettingsTab from './components/SettingsTab';
 
-const STORAGE_KEY = 'creator_app_state_v1_2';
+const STORAGE_KEY = 'creator_app_state_v1_3';
 const SYNC_CONFIG_KEY = 'creator_app_sync_config_v1';
 const UNLOCK_SESSION_KEY = 'creator_app_unlocked_v1';
 

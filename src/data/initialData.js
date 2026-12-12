@@ -106,11 +106,13 @@ export const THEMES = [
 export const INITIAL_STATE = {
   theme: 'custom',
   creatorProfile: {
-    channelName: 'taoteemee',
-    fullName: 'taoteemee (Superboykk)',
-    address: '',
-    taxId: '',
-    bankInfo: '',
+    channelName: 'พี่กัน Taoteemee',
+    fullName: 'นบนรินทร์ จินดาวนิช',
+    address: 'ปฏิภาคแมนชั่น 19/7 ม.2 ถ.ติวานนท์ ต.บ้านกลาง อ.เมือง จ.ปทุมธานี 12000 062-217-9610',
+    idCardAddress: '17/10 หมู่ที่ 3 ต.บ้านลำ อ.วิหารแดง จ.สระบุรี 18150 062-217-9610',
+    selectedAddressType: 'normal',
+    taxId: '4190400001987',
+    bankInfo: 'ธนาคารกสิกรไทย 210-8-85490-4',
     email: 'nopnarin29@gmail.com',
   },
   paidJobs: [

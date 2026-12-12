@@ -165,12 +165,33 @@ export default function SettingsTab({
               />
             </div>
             <div className="field" style={{ gridColumn: '1 / -1' }}>
-              <label>ที่อยู่</label>
+              <label>ที่อยู่ปกติ</label>
               <input
                 className="input"
-                value={profile.address}
+                value={profile.address || ''}
                 onChange={(e) => setProfile({ ...profile, address: e.target.value })}
               />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label>ที่อยู่ตามบัตรประชาชน</label>
+              <input
+                className="input"
+                value={profile.idCardAddress || ''}
+                onChange={(e) => setProfile({ ...profile, idCardAddress: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label>ที่อยู่เริ่มต้นในเอกสาร</label>
+              <select
+                className="select"
+                value={profile.selectedAddressType || 'normal'}
+                onChange={(e) =>
+                  setProfile({ ...profile, selectedAddressType: e.target.value })
+                }
+              >
+                <option value="normal">ที่อยู่ปกติ</option>
+                <option value="idCard">ที่อยู่ตามบัตรประชาชน</option>
+              </select>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>

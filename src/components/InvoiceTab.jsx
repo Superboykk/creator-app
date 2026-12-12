@@ -45,6 +45,13 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
   });
   const [hasWht3, setHasWht3] = useState(true);
   const [showSignature, setShowSignature] = useState(true);
+  const [addressType, setAddressType] = useState(
+    creatorProfile.selectedAddressType || 'normal'
+  );
+  const activeCreatorAddress =
+    addressType === 'idCard'
+      ? creatorProfile.idCardAddress || creatorProfile.address
+      : creatorProfile.address || creatorProfile.idCardAddress;
   const [items, setItems] = useState([
     {
       id: 'line-1',
@@ -269,6 +276,17 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
             />
           </div>
           <div className="field">
+            <label>ที่อยู่ผู้ออกเอกสาร (เลือกได้ 2 ที่อยู่)</label>
+            <select
+              className="select"
+              value={addressType}
+              onChange={(e) => setAddressType(e.target.value)}
+            >
+              <option value="normal">ที่อยู่ปกติ (ปทุมธานี)</option>
+              <option value="idCard">ที่อยู่ตามบัตรประชาชน (สระบุรี)</option>
+            </select>
+          </div>
+          <div className="field">
             <label>หมายเหตุท้ายเอกสาร</label>
             <input
               className="input"
@@ -437,7 +455,7 @@ export default function InvoiceTab({ creatorProfile, brands, paidJobs }) {
               {docType === 'quotation' ? 'ผู้เสนอราคา (ครีเอเตอร์)' : 'ผู้รับจ้าง / ผู้รับเงิน (ครีเอเตอร์)'}
             </div>
             <div>{creatorProfile.fullName}</div>
-            <div>{creatorProfile.address || '-'}</div>
+            <div>{activeCreatorAddress || '-'}</div>
             <div>เลขประจำตัวผู้เสียภาษี: {creatorProfile.taxId || '-'}</div>
           </div>
           <div
