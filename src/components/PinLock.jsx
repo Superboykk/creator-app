@@ -37,17 +37,19 @@ export default function PinLock({ onUnlock }) {
           textAlign: 'center',
         }}
       >
-        <div
-          className="brand-logo"
+        <img
+          src="./app-icon.jpg"
+          alt="Taoteemee App"
           style={{
-            width: 56,
-            height: 56,
-            borderRadius: 16,
+            width: 72,
+            height: 72,
+            borderRadius: 18,
+            objectFit: 'cover',
             margin: '0 auto 14px',
+            display: 'block',
+            boxShadow: 'var(--shadow-sm)',
           }}
-        >
-          <Lock size={24} />
-        </div>
+        />
         <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>
           Taoteemee App
         </h1>

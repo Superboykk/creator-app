@@ -222,7 +222,12 @@ export default function App() {
       <header className="topbar no-print">
         <div className="topbar-inner">
           <div className="brand">
-            <div className="brand-logo">T</div>
+            <img
+              src="./app-icon.jpg"
+              alt="Taoteemee App"
+              className="brand-logo"
+              style={{ objectFit: 'cover' }}
+            />
             <div>
               <div className="brand-title">Taoteemee App</div>
               <div className="brand-sub">ระบบจัดการงานรีวิว &amp; การเงินครีเอเตอร์</div>
