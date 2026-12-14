@@ -24,7 +24,7 @@ import ImageStitchTab from './components/ImageStitchTab';
 import BrandsTab from './components/BrandsTab';
 import SettingsTab from './components/SettingsTab';
 
-const STORAGE_KEY = 'creator_app_state_v1_4';
+const STORAGE_KEY = 'creator_app_state_v1_5';
 const SYNC_CONFIG_KEY = 'creator_app_sync_config_v1';
 const UNLOCK_SESSION_KEY = 'creator_app_unlocked_v1';
 

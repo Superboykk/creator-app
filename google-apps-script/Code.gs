@@ -13,7 +13,7 @@ const SYNC_KEY = 'MY_SECRET_PIN_1234'; // <-- เปลี่ยนเป็น�
 const SHEET_SCHEMAS = {
   PaidJobs: [
     'id', 'code', 'brand', 'campaign', 'platform', 'status',
-    'draftDate', 'postDate', 'grossAmount', 'hasWht3',
+    'contactDate', 'draftDate', 'postDate', 'grossAmount', 'hasWht3',
     'payDueDate', 'isPaid', 'has50Tawi'
   ],
   AffiliateJobs: [
