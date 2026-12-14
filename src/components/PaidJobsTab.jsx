@@ -51,15 +51,18 @@ export default function PaidJobsTab({
   const counts = useMemo(() => {
     let tbc = 0;
     let confirmed = 0;
-    let other = 0;
+    let barther = 0;
+    let declined = 0;
     let tbcValue = 0;
 
     paidJobs.forEach((j) => {
       if (j.status === 'TBC') {
         tbc += 1;
         tbcValue += Number(j.grossAmount || 0);
-      } else if (j.status === 'Barther' || j.status === 'ไม่รับงาน') {
-        other += 1;
+      } else if (j.status === 'Barther') {
+        barther += 1;
+      } else if (j.status === 'ไม่รับงาน') {
+        declined += 1;
       } else {
         confirmed += 1;
       }
@@ -69,7 +72,8 @@ export default function PaidJobsTab({
       all: paidJobs.length,
       tbc,
       confirmed,
-      other,
+      barther,
+      other: barther + declined,
       tbcValue,
     };
   }, [paidJobs]);
@@ -185,8 +189,11 @@ export default function PaidJobsTab({
         </div>
       );
     }
-    if (job.status === 'ไม่รับงาน' || job.status === 'Barther') {
-      return <span className="badge badge-neutral">{job.status}</span>;
+    if (job.status === 'Barther') {
+      return <span className="badge badge-neutral">แลกสินค้า (ไม่ได้รับ)</span>;
+    }
+    if (job.status === 'ไม่รับงาน') {
+      return <span className="badge badge-neutral">ไม่รับงาน</span>;
     }
     if (job.status === 'ลงคลิปแล้ว' || job.status === 'CONFIRM') {
       return (
@@ -247,7 +254,7 @@ export default function PaidJobsTab({
           <div className="kpi-label">ลูกค้าติดต่อมาทั้งหมด</div>
           <div className="kpi-value">{counts.all} เจ้า</div>
           <div className="kpi-sub">
-            ปิดดีลได้ {counts.confirmed} เจ้า • รอตอบ {counts.tbc} เจ้า
+            ปิดดีล {counts.confirmed} • รอตอบ {counts.tbc} • Barther {counts.barther}
           </div>
         </div>
         <div className="kpi-card">
@@ -299,7 +306,7 @@ export default function PaidJobsTab({
           className={`btn ${viewTab === 'other' ? 'btn-primary' : ''}`}
           onClick={() => setViewTab('other')}
         >
-          Barther / ไม่รับงาน ({counts.other})
+          Barther (แลกสินค้า) / ไม่รับ ({counts.other})
         </button>
       </div>
 
@@ -552,7 +559,13 @@ export default function PaidJobsTab({
                   >
                     {JOB_STATUSES.map((s) => (
                       <option key={s} value={s}>
-                        {s}
+                        {s === 'TBC'
+                          ? 'TBC — เสนอราคา / รอติดต่อกลับ'
+                          : s === 'CONFIRM'
+                          ? 'CONFIRM — ตกลงจ้างแล้ว'
+                          : s === 'Barther'
+                          ? 'Barther — เสนอแลกสินค้า (ไม่รับ)'
+                          : s}
                       </option>
                     ))}
                   </select>
